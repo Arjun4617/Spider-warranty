@@ -449,7 +449,7 @@
         <div class="group-card">
           <div class="field-row">
             <label>Serial No.</label>
-            <input id="r_serial" placeholder="AGC-2024-XXXXXX"
+            <input id="r_serial" placeholder="SP-000001"
               oninput="this.value=this.value.toUpperCase()" />
             <svg class="field-icon" width="15" height="15" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" stroke-width="1.8">
@@ -620,8 +620,9 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbwZApb1xeehioasUH31aBSt3XI9A08wzq_xgxeTw4M75m0EPEY3Cuxt6rRmDzo7p6Yk3Q/exec';
 
-  let selectedCat = '';
-  let isOther     = false;
+  let selectedCat  = '';
+  let isOther      = false;
+  let serialLocked = false;   // true when the serial came from a scanned QR link
 
   function fmtDate(d) {
     return String(d.getDate()).padStart(2,'0') + '-' +
@@ -630,6 +631,16 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('r_date').value = fmtDate(new Date());
+
+    // Auto-fill serial from QR link: ...?sn=SP-000001
+    const snParam = (new URLSearchParams(window.location.search).get('sn') || '').trim().toUpperCase();
+    if (snParam) {
+      const snField = document.getElementById('r_serial');
+      snField.value    = snParam;
+      snField.readOnly = true;      // customer can't change it
+      serialLocked     = true;
+      updateProgress();
+    }
 
     document.querySelectorAll('.chip').forEach(chip => {
       chip.addEventListener('click', () => {
@@ -749,7 +760,7 @@
       document.getElementById(id).value = '';
     });
     document.getElementById('r_location').value = '';
-    document.getElementById('r_serial').value   = '';
+    if (!serialLocked) document.getElementById('r_serial').value = '';   // keep a scanned serial
     document.getElementById('r_date').value     = fmtDate(new Date());
     document.getElementById('r_status').textContent = '';
     document.getElementById('otherWrap').classList.remove('open');
@@ -759,6 +770,11 @@
   }
 
   function resetForm() {
+    // "Register Another Product": unlock and clear the serial too
+    serialLocked = false;
+    const f = document.getElementById('r_serial');
+    f.readOnly = false;
+    f.value = '';
     clearForm();
     document.getElementById('formView').style.display    = 'block';
     document.getElementById('successView').style.display = 'none';
